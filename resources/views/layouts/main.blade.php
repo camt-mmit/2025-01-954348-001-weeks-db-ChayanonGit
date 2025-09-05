@@ -11,9 +11,13 @@
 <body>
     <header id="app-cmp-main-header">
         <nav>
-            <ul>
-                <li>
+            <ul class="app-cmp-links">
+                <li >
                     <a href="{{route('products.list')}}">Product</a>
+                </li>
+                <li>
+                    <a href="{{route('shops.list')}}">Shop</a>
+
                 </li>
             </ul>
         </nav>

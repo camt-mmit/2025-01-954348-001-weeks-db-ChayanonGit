@@ -2,6 +2,27 @@
 'title' => $product->name,
 ])
 
+@section('header')
+<nav>
+    <form action="{{route('products.delete',[
+        'product' => $product->code,
+    ])}}" method="post" id="app-form-delete">
+        @csrf
+    </form>
+    <ul>
+        <li class="app-cmp-links">
+            <a href="{{route('products.update-form',[
+            'product' => $product->code,
+            ])}}">Update</a>
+        </li>
+
+        <li>
+            <button type="submit" form ="app-form-delete">Delete</button>
+        </li>
+    </ul>
+</nav>
+@endsection
+
 @section('content')
 <dl class="app-cmp-data-detail">
     <dt>Code</dt>
