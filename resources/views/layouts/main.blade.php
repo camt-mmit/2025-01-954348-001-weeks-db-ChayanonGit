@@ -15,6 +15,9 @@
                 <li >
                     <a href="{{route('products.list')}}">Product</a>
                 </li>
+                <li >
+                    <a href="{{route('categorys.list')}}">Category</a>
+                </li>
                 <li>
                     <a href="{{route('shops.list')}}">Shop</a>
 

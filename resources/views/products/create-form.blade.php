@@ -17,6 +17,16 @@
         </label><br>
 
         <label for="">
+            <b>Category</b>
+            <select name="category" id="">
+                <option value="" selected>---Please Select---</option>
+                @foreach($category as $cate)
+                    <option  value="{{$cate->code}}">{{$cate->code}}{{$cate->name}}</option>
+                @endforeach
+            </select>
+        </label><br>
+
+        <label for="">
             <b>Price</b>
             <input type="number" name="price" step="any" require>
         </label><br>

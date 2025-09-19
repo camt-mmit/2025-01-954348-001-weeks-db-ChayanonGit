@@ -1,4 +1,4 @@
-@extends('products.main',[
+@extends('shops.main',[
 'title' => 'List',
 ])
 
@@ -36,6 +36,8 @@
             <th>Code</th>
             <th>Name</th>
             <th>Owner</th>
+            <th>No. of Shops</th>
+
         </tr>
     </thead>
     @foreach($products as $product)
@@ -48,6 +50,8 @@
         </td>
         <td>{{ $product->name }}</td>
         <td>{{ $product->owner }}</td>
+        <td class="app-cl-number">{{ $product->products_count }}</td>
+
     </tr>
     @endforeach
     <tbody>

@@ -1,4 +1,4 @@
-@extends('products.main',[
+@extends('shops.main',[
 'title' => 'Create',
 ])
 

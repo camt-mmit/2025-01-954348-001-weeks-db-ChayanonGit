@@ -2,12 +2,15 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Category;
 use Illuminate\Database\Eloquent\Builder;
 use Psr\Http\Message\ServerRequestInterface;
 use Illuminate\View\View;
 use App\Models\Product;
+use GuzzleHttp\Psr7\ServerRequest;
+use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Http\RedirectResponse;
-
+use Psr\Http\Message\ServerRequestFactoryInterface;
 
 class ProductController extends SearchableController
 {
@@ -33,11 +36,21 @@ class ProductController extends SearchableController
         ];
     }
 
+    #[\Override]
+    function applywhereToFilterByterm(Builder $query, string $word): void
+    {
+        parent::applyWhereToFilterByTerm($query, $word);
+        $query->orWhereHas('category', function (Builder $query) use ($word) {
+            $query->where('name', 'LIKE', "%{$word}%");
+        });
+    }
+
+
     function filterByPrice(
-        Builder $query,
+        Builder|Relation $query,
         ?float $minPrice,
         ?float $maxPrice
-    ): Builder {
+    ): Builder|Relation {
         if ($minPrice !== null) {
             $query->where('price', '>=', $minPrice);
         }
@@ -48,7 +61,7 @@ class ProductController extends SearchableController
         return $query;
     }
     #[\Override]
-    function filter(Builder $query, array $criteria): Builder
+    function filter(Builder|Relation $query, array $criteria): Builder|Relation
     {
         $query = parent::filter($query, $criteria);
         $query = $this->filterByPrice(
@@ -62,7 +75,7 @@ class ProductController extends SearchableController
     public function list(ServerRequestInterface $request): View
     {
         $criteria = $this->prepareCriteria($request->getQueryParams());
-        $query = $this->search($criteria);
+        $query = $this->search($criteria)->withCount('shops');
         // $products = Product::orderBy('code')->get();
         return view(
             'products.list',
@@ -83,12 +96,22 @@ class ProductController extends SearchableController
 
     public function showCreateForm(): View
     {
-        return view('products.create-form');
+        // $category = $categorycontroller->getQuery()->get();
+        $category = Category::all();
+        return view('products.create-form', [
+            'category' => $category,
+        ]);
     }
 
-    public function create(ServerRequestInterface $request): RedirectResponse
+    public function create(ServerRequestInterface $request, CategoryController $categoryController): RedirectResponse
     {
-        $product = Product::create($request->getParsedBody());
+        $data = $request->getParsedBody();
+        $category = $categoryController->find($data['category']);
+
+        $product = new Product();
+        $product->fill($data);
+        $product->category()->associate($category);
+        $product->save();
 
         return redirect()->route('products.list');
     }
@@ -96,18 +119,24 @@ class ProductController extends SearchableController
 
     function showUpdateForm(string $productCode): View
     {
-        $product = $this->find($productCode);
-
+        $category = Category::all();
+        $products = $this->find($productCode);
         return view('products.update-form', [
-            'product' => $product,
+            'products' => $products,
+            'category' => $category,
         ]);
     }
 
-    function update(ServerRequestInterface $request, string $productCode,): RedirectResponse
+    function update(ServerRequestInterface $request, string $productCode, CategoryController $categoryController): RedirectResponse
     {
         $product = $this->find($productCode);
-        $product->fill($request->getParsedBody());
+        $data = $request->getParsedBody();
+        $category = $categoryController->find($data['category']);
+
+        $product->fill($data);
+        $product->category()->associate($category);
         $product->save();
+
 
         return redirect()->route('products.view', [
             'product' => $product->code,
@@ -120,5 +149,84 @@ class ProductController extends SearchableController
         $product->delete();
 
         return redirect()->route('products.list');
+    }
+
+    function viewShops(
+        ServerRequestInterface $request,
+        ShopController $shopController,
+        String $productCode,
+    ): view {
+        $product = $this->find($productCode);
+        $category = Product::where('code', $product->code)->firstorFail();
+        $criteria = $shopController->prepareCriteria($request->getQueryParams());
+        $query = $shopController->filter(
+            $product->shops(),
+            $criteria,
+        )
+            ->withCount('products');
+
+        return view('products.view-shops', [
+            'product' => $product,
+            'criteria' => $criteria,
+            'category' => $category,
+            'shops' => $query->paginate($shopController::MAX_ITEMS),
+        ]);
+    }
+
+    function showAddShopsForm(ServerRequestInterface $request, ShopController $shopController, String $productCode): view
+    {
+        $product = $this->find($productCode);
+        $criteria = $shopController->prepareCriteria($request->getQueryParams());
+        $query = $shopController->getQuery()
+            ->whereDoesntHave(
+                'products',
+                function (Builder $innerQuery) use ($product): void {
+                    $innerQuery->where('code', $product->code);
+                },
+            );
+        $query = $shopController
+            ->filter($query, $criteria)
+            ->withCount('products');
+
+        return view('products.add-shops-form', [
+            'product' => $product,
+            'criteria' => $criteria,
+            'shops' => $query->paginate($shopController::MAX_ITEMS),
+        ]);
+    }
+
+    function addShop(ServerRequestInterface $request, ShopController $shopController, String $productCode): RedirectResponse
+    {
+        $product = $this->find($productCode);
+        $data = $request->getParsedBody();
+        // $shop = $shopController->find($data['shop']);
+        $shop = $shopController
+            ->getQuery()
+            ->whereDoesntHave(
+                'products',
+                function (Builder $innerQuery) use ($product): void {
+                    $innerQuery->where('code', $product->code);
+                },
+            )
+            ->where('code', $data['shop'])
+
+            ->firstorFail();
+        $product->shops()->attach($shop);
+        return redirect()->back();
+    }
+
+    function removeShop(ServerRequestInterface $request, String $productCode): RedirectResponse
+    {
+        $product = $this->find($productCode);
+        $data = $request->getParsedBody();
+
+        $shop = $product
+            ->shops()
+            ->where('code', $data['shop'])
+            ->firstOrFail();
+
+        $product->shops()->detach($shop);
+
+        return redirect()->back();
     }
 }

@@ -48,18 +48,23 @@
             <th>Code</th>
             <th>Name</th>
             <th>Price</th>
+            <th>Category</th>
+            <th>No. of Shops</th>
         </tr>
     </thead>
     @foreach($products as $product)
     <tr>
         <td>
             <a href="{{route('products.view',[
-            'product' => $product->code,]) }}">
+            'product' => $product->code,]) }}" class="app-cl-code">
                 {{ $product->code }}
             </a>
         </td>
         <td>{{ $product->name }}</td>
-        <td>{{ $product->price }}</td>
+        <td class="app-cl-number">{{number_format($product->price)}}</td>
+        <td>
+        {{ $product->category->name }}</td>
+        <td class="app-cl-number">{{ $product->shops_count }}</td>
 
     </tr>
     @endforeach

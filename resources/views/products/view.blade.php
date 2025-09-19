@@ -17,7 +17,12 @@
         </li>
 
         <li>
-            <button type="submit" form ="app-form-delete">Delete</button>
+            <a href="{{ route('products.view-shops', [
+            'product' => $product->code,
+            ]) }}">View Shops</a></li>
+
+        <li>
+            <button type="submit" form="app-form-delete">Delete</button>
         </li>
     </ul>
 </nav>
@@ -33,6 +38,14 @@
     <dt>Name</dt>
     <dd>
         {{ $product->name }}
+    </dd>
+    <dt>Category</dt>
+    <dd>
+         <a href="{{route('categorys.view',[
+            'product' => $product->category->code,]) }}" class="app-cl-code">
+                {{ $product->category->name }}
+            </a>
+        
     </dd>
 
     <dt>Price</dt>

@@ -1,4 +1,4 @@
-@extends('products.main',[
+@extends('shops.main',[
 'title' => $product->name,
 ])
 @section('header')
@@ -16,6 +16,11 @@
         </li>
 
         <li>
+            <a href="{{ route('shops.view-products', [
+            'product' => $product->code,
+            ]) }}">View Products</a></li>
+        <li>
+
             <button type="submit" form="app-form-delete">Delete</button>
         </li>
     </ul>
